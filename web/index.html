@@ -1,0 +1,89 @@
+<!DOCTYPE current html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CTI Security Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="auth-screen">
+        <div class="auth-box">
+            <h2>CTI Login / Signup</h2>
+            <input type="text" id="username" placeholder="Username">
+            <input type="password" id="password" placeholder="Password">
+            <p id="auth-msg"></p>
+            <div class="btn-group">
+                <button onclick="login()">Login</button>
+                <button class="secondary" onclick="signup()">Signup</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard" style="display: none;">
+        <header>
+            <h1>Security Operations Center (SOC)</h1>
+            <span id="user-display">Logged in as: <b>admin</b></span>
+            <button onclick="logout()" class="secondary">Logout</button>
+        </header>
+
+        <div class="grid">
+            <!-- URL Analysis -->
+            <div class="card">
+                <h3>Phishing Threat Analysis</h3>
+                <p>Check any URL against our known malicious (Trie-based) database.</p>
+                <input type="text" id="url-input" placeholder="e.g. securebanking-login.com">
+                <button onclick="analyzeUrl()">Analyze</button>
+                <p id="url-result"></p>
+            </div>
+
+            <!-- Login Simulator -->
+            <div class="card">
+                <h3>Suspicious Login Simulation</h3>
+                <p>Simulate repeated login failures (Sliding Window detection).</p>
+                <input type="text" id="ip-input" value="192.168.1.5" placeholder="IP Address">
+                <button onclick="simulateLoginFail()">Simulate 1 Login Failure</button>
+                <p><i>Rule: > 5 failures triggers the kill switch.</i></p>
+                <p id="login-result"></p>
+            </div>
+
+            <!-- Blast Radius -->
+            <div class="card full-width">
+                <h3>Attack Path Intelligence & Metrics</h3>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Blast Radius</span>
+                        <h2 id="blast-radius">--%</h2>
+                        <span class="stat-desc">Network Exposed via 'Web_Server'</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Time to Compromise Database</span>
+                        <h2 id="time-to-db">-- units</h2>
+                        <span class="stat-desc">Calculated via Dijkstra</span>
+                    </div>
+                </div>
+                <p class="summary-text" id="path-summary">Loading Network Graph...</p>
+            </div>
+
+            <!-- Active Alerts (Priority Queue) -->
+            <div class="card full-width bg-dark">
+                <h3>Active Alerts Priority Queue</h3>
+                <table id="alerts-table">
+                    <thead>
+                        <tr>
+                            <th>Level</th>
+                            <th>Severity</th>
+                            <th>Description</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alerts-body">
+                        <!-- Alerts dynamically populated -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
