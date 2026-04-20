@@ -185,10 +185,19 @@ public class SimpleServer {
         public void handle(HttpExchange exchange) throws IOException {
             if ("GET".equals(exchange.getRequestMethod())) {
                 String reqQuery = exchange.getRequestURI().getQuery();
-                // We'll parse an optional IP to query the login monitor count
-                String ipQuery = "192.168.1.5";
-                if (reqQuery != null && reqQuery.contains("ip=")) {
-                    ipQuery = reqQuery.split("=")[1];
+                String ipQuery = "10.0.0.42";
+                String userQuery = null;
+                
+                if (reqQuery != null) {
+                    for (String param : reqQuery.split("&")) {
+                        if (param.startsWith("ip=")) ipQuery = param.split("=")[1];
+                        if (param.startsWith("user=")) userQuery = param.split("=")[1];
+                    }
+                }
+                
+                if (!engine.authSystem.validateSession(userQuery)) {
+                    sendResponse(exchange, 401, "{\"error\":\"Unauthorized access.\"}");
+                    return;
                 }
                 
                 List<Alert> topAlerts = engine.riskEvaluator.getTopAlerts(10);
@@ -230,6 +239,8 @@ public class SimpleServer {
                 }
                 blockedJson.append("]");
 
+                int blastRadius = engine.attackPathPredictor.calculateBlastRadiusPercentage("Internet");
+
                 String response = "{"
                         + "\"alerts\":" + alertsJson.toString() + ","
                         + "\"totalAlerts\":" + topAlerts.size() + ","
@@ -237,7 +248,8 @@ public class SimpleServer {
                         + "\"loginCount\":" + attemptCount + ","
                         + "\"isBlocked\":" + isBlocked + ","
                         + "\"attackPath\":" + pathJson.toString() + ","
-                        + "\"blockedIps\":" + blockedJson.toString()
+                        + "\"blockedIps\":" + blockedJson.toString() + ","
+                        + "\"blastRadius\":" + blastRadius
                         + "}";
                         
                 sendResponse(exchange, 200, response);

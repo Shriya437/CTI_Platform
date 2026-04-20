@@ -38,8 +38,8 @@
                 <li onclick="switchTab('risk')" id="tab-risk">Risk & Alerts</li>
             </ul>
             <div class="sidebar-footer">
-                <button onclick="simulateScenario()" class="warning-btn full-w mb-10">Simulate Attack</button>
-                <button onclick="resetSystem()" class="secondary-btn full-w mb-10">Reset System</button>
+                <button onclick="simulateScenario()" id="btn-simulate" class="warning-btn full-w mb-10">Simulate Attack</button>
+                <button onclick="resetSystem()" id="btn-reset" class="secondary-btn full-w mb-10">Reset System</button>
                 <button onclick="logout()" class="danger-btn full-w">Disconnect</button>
             </div>
         </nav>
@@ -76,7 +76,6 @@
                     <div class="card col-span-3 log-container">
                         <h3>System Activity Log</h3>
                         <ul id="activity-log" class="terminal-log">
-                            <li>[SYSTEM] SOC initialization complete... listening for events.</li>
                         </ul>
                     </div>
                 </div>
@@ -92,7 +91,7 @@
                 <div class="card">
                     <div class="input-group">
                         <input type="text" id="url-input" placeholder="Enter suspicious URL (e.g. securebanking-login.com)" value="securebanking-login.com">
-                        <button onclick="analyzeUrl()" class="primary-btn">Begin Analysis</button>
+                        <button onclick="analyzeUrl()" id="btn-analyze" class="primary-btn">Begin Analysis</button>
                     </div>
                     
                     <div class="process-box" id="url-process-box" style="display:none;">
@@ -116,14 +115,14 @@
                         <h3>Simulate Ingress Traffic</h3>
                         <br>
                         <input type="text" id="ip-input" value="10.0.0.42" placeholder="Source IP">
-                        <button onclick="simulateLoginFail()" class="primary-btn mt-10">Inject Failed Login Request</button>
+                        <button onclick="simulateLoginFail()" id="btn-inject" class="primary-btn mt-10">Inject Failed Login Request</button>
                     </div>
 
                     <div class="card">
                         <h3>Processing Logic</h3>
                         <div class="process-box">
-                            <p><strong>Step 1:</strong> Monitoring temporal cluster of requests from IP.</p>
-                            <p><strong>Step 2:</strong> Evaluating sliding window. Current failures:</p>
+                            <p><strong>Step 1:</strong> Tracking recent authentication events.</p>
+                            <p><strong>Step 2:</strong> Evaluating failures against time threshold:</p>
                             
                             <div class="progress-bar-bg mt-10">
                                 <div class="progress-bar-fill" id="login-progress" style="width: 0%;"></div>
@@ -146,11 +145,9 @@
                 <div class="card">
                     <h3>Hypothetical Breach Path: Internet to Database</h3>
                     <div class="process-box mt-20">
-                        <p class="text-muted mb-10">Mapping how the attack could spread across systems...</p>
-                        <div class="graph-path" id="network-path">
-                            <!-- Visual path populated by JS -->
-                            <span class="node">Loading...</span>
-                        </div>
+                        <p class="text-muted mb-10" id="network-process-text">No attack detected yet.</p>
+                        <div class="graph-path" id="network-path"></div>
+                        <h4 class="mt-20">Blast Radius: <span class="text-red" id="network-blast-radius">0%</span> of network exposed</h4>
                     </div>
                 </div>
             </section>
@@ -173,7 +170,6 @@
                             </tr>
                         </thead>
                         <tbody id="risk-table-body">
-                            <!-- Populated by JS -->
                             <tr><td colspan="4" class="text-center text-muted">No active threats.</td></tr>
                         </tbody>
                     </table>
