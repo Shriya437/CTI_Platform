@@ -71,4 +71,46 @@ public class AttackPathPredictor {
         }
         return -1; // Unreachable
     }
+
+    // Returns the exact step-by-step path (e.g. Web_Server -> App_Server -> Database)
+    public List<String> getShortestPath(String startNode, String targetNode) {
+        if (!graph.containsKey(startNode)) return new ArrayList<>();
+
+        Map<String, Integer> distances = new HashMap<>();
+        Map<String, String> previous = new HashMap<>();
+        PriorityQueue<Edge> pq = new PriorityQueue<>(Comparator.comparingInt(e -> e.weight));
+
+        for (String node : graph.keySet()) {
+            distances.put(node, Integer.MAX_VALUE);
+        }
+        distances.put(startNode, 0);
+        pq.add(new Edge(startNode, 0));
+
+        while (!pq.isEmpty()) {
+            Edge curr = pq.poll();
+            if (curr.target.equals(targetNode)) break;
+
+            if (curr.weight > distances.get(curr.target)) continue;
+
+            for (Edge neighbor : graph.getOrDefault(curr.target, new ArrayList<>())) {
+                int newDist = distances.get(curr.target) + neighbor.weight;
+                if (newDist < distances.get(neighbor.target)) {
+                    distances.put(neighbor.target, newDist);
+                    previous.put(neighbor.target, curr.target);
+                    pq.add(new Edge(neighbor.target, newDist));
+                }
+            }
+        }
+
+        List<String> path = new ArrayList<>();
+        String current = targetNode;
+        if (previous.containsKey(current) || current.equals(startNode)) {
+            while (current != null) {
+                path.add(current);
+                current = previous.get(current);
+            }
+            Collections.reverse(path);
+        }
+        return path;
+    }
 }

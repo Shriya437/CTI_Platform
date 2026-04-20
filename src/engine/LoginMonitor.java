@@ -33,4 +33,18 @@ public class LoginMonitor {
         // If failures exceed max attempts within window, it's brute force
         return attempts.size() > MAX_ATTEMPTS;
     }
+
+    public int getAttemptCount(String ip) {
+        if (!ipFailureLog.containsKey(ip)) return 0;
+        long currentTime = System.currentTimeMillis();
+        Queue<Long> attempts = ipFailureLog.get(ip);
+        while (!attempts.isEmpty() && (currentTime - attempts.peek() > TIME_WINDOW_MS)) {
+            attempts.poll();
+        }
+        return attempts.size();
+    }
+
+    public void reset() {
+        ipFailureLog.clear();
+    }
 }

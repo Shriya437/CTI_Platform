@@ -97,4 +97,10 @@ public class ThreatEngine {
     public HashSet<String> getBlockedIps() {
         return blockedIps;
     }
+
+    public void resetSystem() {
+        loginMonitor.reset();
+        riskEvaluator.clearAlerts();
+        blockedIps.clear();
+    }
 }

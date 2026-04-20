@@ -1,88 +1,186 @@
-<!DOCTYPE current html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CTI Security Dashboard</title>
+    <title>Cyber Threat Intelligence Platform</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="auth-screen">
-        <div class="auth-box">
-            <h2>CTI Login / Signup</h2>
-            <input type="text" id="username" placeholder="Username">
-            <input type="password" id="password" placeholder="Password">
+        <div class="auth-box card">
+            <div class="logo-circle"></div>
+            <h2>SOC Access</h2>
+            <input type="text" id="username" placeholder="Operator ID">
+            <input type="password" id="password" placeholder="Passcode">
             <p id="auth-msg"></p>
             <div class="btn-group">
-                <button onclick="login()">Login</button>
-                <button class="secondary" onclick="signup()">Signup</button>
+                <button onclick="login()" class="primary-btn">Authenticate</button>
+                <button onclick="signup()" class="secondary-btn">Request Access</button>
             </div>
+            <p class="auth-hint">Try admin / password123</p>
         </div>
     </div>
 
-    <div id="dashboard" style="display: none;">
-        <header>
-            <h1>Security Operations Center (SOC)</h1>
-            <span id="user-display">Logged in as: <b>admin</b></span>
-            <button onclick="logout()" class="secondary">Logout</button>
-        </header>
-
-        <div class="grid">
-            <!-- URL Analysis -->
-            <div class="card">
-                <h3>Phishing Threat Analysis</h3>
-                <p>Check any URL against our known malicious (Trie-based) database.</p>
-                <input type="text" id="url-input" placeholder="e.g. securebanking-login.com">
-                <button onclick="analyzeUrl()">Analyze</button>
-                <p id="url-result"></p>
+    <div id="app-container" style="display: none;">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <h2>CTI Platform</h2>
+                <span id="user-display" class="badge bg-green">User: Admin</span>
             </div>
-
-            <!-- Login Simulator -->
-            <div class="card">
-                <h3>Suspicious Login Simulation</h3>
-                <p>Simulate repeated login failures (Sliding Window detection).</p>
-                <input type="text" id="ip-input" value="192.168.1.5" placeholder="IP Address">
-                <button onclick="simulateLoginFail()">Simulate 1 Login Failure</button>
-                <p><i>Rule: > 5 failures triggers the kill switch.</i></p>
-                <p id="login-result"></p>
+            <ul class="nav-links">
+                <li onclick="switchTab('dashboard')" id="tab-dashboard" class="active">Dashboard</li>
+                <li onclick="switchTab('phishing')" id="tab-phishing">Phishing Analysis</li>
+                <li onclick="switchTab('login')" id="tab-login">Login Monitor</li>
+                <li onclick="switchTab('network')" id="tab-network">Network Impact</li>
+                <li onclick="switchTab('risk')" id="tab-risk">Risk & Alerts</li>
+            </ul>
+            <div class="sidebar-footer">
+                <button onclick="simulateScenario()" class="warning-btn full-w mb-10">Simulate Attack</button>
+                <button onclick="resetSystem()" class="secondary-btn full-w mb-10">Reset System</button>
+                <button onclick="logout()" class="danger-btn full-w">Disconnect</button>
             </div>
+        </nav>
 
-            <!-- Blast Radius -->
-            <div class="card full-width">
-                <h3>Attack Path Intelligence & Metrics</h3>
-                <div class="stats-grid">
-                    <div class="stat-box">
-                        <span class="stat-label">Blast Radius</span>
-                        <h2 id="blast-radius">--%</h2>
-                        <span class="stat-desc">Network Exposed via 'Web_Server'</span>
+        <!-- Main Content Area -->
+        <main class="content">
+            
+            <!-- Dashboard Tab -->
+            <section id="pane-dashboard" class="pane active-pane">
+                <div class="header-banner">
+                    <h1>Security Operations Dashboard</h1>
+                    <p>Real-time threat monitoring and mitigation system.</p>
+                </div>
+                
+                <div class="grid-layout">
+                    <!-- Top Metrics -->
+                    <div class="card metric-card">
+                        <h3>Current Risk Level</h3>
+                        <h1 id="metric-risk" class="text-green">LOW</h1>
+                        <p class="text-muted">Calculated dynamically</p>
                     </div>
-                    <div class="stat-box">
-                        <span class="stat-label">Time to Compromise Database</span>
-                        <h2 id="time-to-db">-- units</h2>
-                        <span class="stat-desc">Calculated via Dijkstra</span>
+                    <div class="card metric-card">
+                        <h3>Active Threats</h3>
+                        <h1 id="metric-alerts" class="text-blue">0</h1>
+                        <p class="text-muted">Correlated events</p>
+                    </div>
+                    <div class="card metric-card">
+                        <h3>Blocked Entities</h3>
+                        <h1 id="metric-blocked" class="text-red">0</h1>
+                        <p class="text-muted">Network Kill Switch</p>
+                    </div>
+
+                    <!-- Activity Log -->
+                    <div class="card col-span-3 log-container">
+                        <h3>System Activity Log</h3>
+                        <ul id="activity-log" class="terminal-log">
+                            <li>[SYSTEM] SOC initialization complete... listening for events.</li>
+                        </ul>
                     </div>
                 </div>
-                <p class="summary-text" id="path-summary">Loading Network Graph...</p>
-            </div>
+            </section>
 
-            <!-- Active Alerts (Priority Queue) -->
-            <div class="card full-width bg-dark">
-                <h3>Active Alerts Priority Queue</h3>
-                <table id="alerts-table">
-                    <thead>
-                        <tr>
-                            <th>Level</th>
-                            <th>Severity</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
-                    <tbody id="alerts-body">
-                        <!-- Alerts dynamically populated -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
+            <!-- Phishing Tab -->
+            <section id="pane-phishing" class="pane">
+                <div class="header-banner">
+                    <h1>Phishing Intelligence</h1>
+                    <p>Submitting domains for suspicious pattern validation.</p>
+                </div>
+                
+                <div class="card">
+                    <div class="input-group">
+                        <input type="text" id="url-input" placeholder="Enter suspicious URL (e.g. securebanking-login.com)" value="securebanking-login.com">
+                        <button onclick="analyzeUrl()" class="primary-btn">Begin Analysis</button>
+                    </div>
+                    
+                    <div class="process-box" id="url-process-box" style="display:none;">
+                        <h4>Analysis Process:</h4>
+                        <ul class="step-list" id="url-steps">
+                        </ul>
+                        <div class="verdict-banner" id="url-verdict" style="display:none;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Login Tab -->
+            <section id="pane-login" class="pane">
+                <div class="header-banner">
+                    <h1>Identity Protection</h1>
+                    <p>Monitoring authentication clusters for anomaly detection.</p>
+                </div>
+
+                <div class="grid-layout cols-2">
+                    <div class="card">
+                        <h3>Simulate Ingress Traffic</h3>
+                        <br>
+                        <input type="text" id="ip-input" value="10.0.0.42" placeholder="Source IP">
+                        <button onclick="simulateLoginFail()" class="primary-btn mt-10">Inject Failed Login Request</button>
+                    </div>
+
+                    <div class="card">
+                        <h3>Processing Logic</h3>
+                        <div class="process-box">
+                            <p><strong>Step 1:</strong> Monitoring temporal cluster of requests from IP.</p>
+                            <p><strong>Step 2:</strong> Evaluating sliding window. Current failures:</p>
+                            
+                            <div class="progress-bar-bg mt-10">
+                                <div class="progress-bar-fill" id="login-progress" style="width: 0%;"></div>
+                            </div>
+                            <h2 class="text-center mt-10"><span id="login-count">0</span> / 5 Threshold</h2>
+                            
+                            <p id="login-status-text" class="text-center mt-10 text-muted">Awaiting activity...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Network Tab -->
+            <section id="pane-network" class="pane">
+                <div class="header-banner">
+                    <h1>Network Impact Assessment</h1>
+                    <p>Evaluating lateral movement possibilities through internal topology.</p>
+                </div>
+
+                <div class="card">
+                    <h3>Hypothetical Breach Path: Internet to Database</h3>
+                    <div class="process-box mt-20">
+                        <p class="text-muted mb-10">Mapping how the attack could spread across systems...</p>
+                        <div class="graph-path" id="network-path">
+                            <!-- Visual path populated by JS -->
+                            <span class="node">Loading...</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Alerts Risk Panel -->
+            <section id="pane-risk" class="pane">
+                <div class="header-banner">
+                    <h1>Prioritized Risk Panel</h1>
+                    <p>Events dynamically ordered by evaluated severity.</p>
+                </div>
+
+                <div class="card bg-darker">
+                    <table class="alert-table">
+                        <thead>
+                            <tr>
+                                <th>Severity</th>
+                                <th>Level</th>
+                                <th>Incident Description</th>
+                                <th>System Reasoning</th>
+                            </tr>
+                        </thead>
+                        <tbody id="risk-table-body">
+                            <!-- Populated by JS -->
+                            <tr><td colspan="4" class="text-center text-muted">No active threats.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
     </div>
     <script src="script.js"></script>
 </body>
