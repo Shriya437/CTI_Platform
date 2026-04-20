@@ -200,13 +200,12 @@ public class SimpleServer {
                     return;
                 }
                 
+                int totalScore = engine.riskEvaluator.calculateSystemRiskScore();
                 List<Alert> topAlerts = engine.riskEvaluator.getTopAlerts(10);
                 
                 StringBuilder alertsJson = new StringBuilder("[");
-                int maxSeverity = 0;
                 for (int i = 0; i < topAlerts.size(); i++) {
                     Alert a = topAlerts.get(i);
-                    maxSeverity = Math.max(maxSeverity, a.severity);
                     alertsJson.append("{\"message\":\"").append(a.message).append("\",")
                               .append("\"level\":\"").append(a.level).append("\",")
                               .append("\"severity\":").append(a.severity).append("}");
@@ -215,9 +214,9 @@ public class SimpleServer {
                 alertsJson.append("]");
 
                 String riskLevel = "LOW";
-                if (maxSeverity >= 80) riskLevel = "CRITICAL";
-                else if (maxSeverity >= 60) riskLevel = "HIGH";
-                else if (maxSeverity >= 40) riskLevel = "MEDIUM";
+                if (totalScore >= 400) riskLevel = "CRITICAL";
+                else if (totalScore >= 200) riskLevel = "HIGH";
+                else if (totalScore >= 80) riskLevel = "MODERATE";
 
                 int attemptCount = engine.loginMonitor.getAttemptCount(ipQuery);
                 boolean isBlocked = engine.getBlockedIps().contains(ipQuery);
@@ -239,7 +238,8 @@ public class SimpleServer {
                 }
                 blockedJson.append("]");
 
-                int blastRadius = engine.attackPathPredictor.calculateBlastRadiusPercentage("Internet");
+                int topSeverity = topAlerts.isEmpty() ? 0 : topAlerts.get(0).severity;
+                int blastRadius = engine.attackPathPredictor.calculateBlastRadiusPercentage("Internet", topSeverity);
 
                 String response = "{"
                         + "\"alerts\":" + alertsJson.toString() + ","

@@ -32,4 +32,12 @@ public class RiskEvaluator {
     public void clearAlerts() {
         alertQueue.clear();
     }
+    
+    public int calculateSystemRiskScore() {
+        int totalScore = 0;
+        for (Alert alert : alertQueue) {
+            totalScore += alert.severity;
+        }
+        return totalScore;
+    }
 }

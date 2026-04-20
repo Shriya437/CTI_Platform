@@ -18,22 +18,30 @@ public class AttackPathPredictor {
         graph.putIfAbsent(target, new ArrayList<>()); // ensure target node exists
     }
 
-    // BFS to find the blast radius (how many nodes can be reached)
-    public int calculateBlastRadiusPercentage(String startNode) {
+    // BFS to find the blast radius (how many nodes can be reached depending on severity)
+    public int calculateBlastRadiusPercentage(String startNode, int severity) {
         if (!graph.containsKey(startNode)) return 0;
 
+        int maxDepth = Math.max(1, severity / 30);
+        
         Set<String> visited = new HashSet<>();
-        Queue<String> queue = new LinkedList<>();
+        Queue<Map.Entry<String, Integer>> queue = new LinkedList<>();
 
-        queue.add(startNode);
+        queue.add(new AbstractMap.SimpleEntry<>(startNode, 0));
         visited.add(startNode);
 
         while (!queue.isEmpty()) {
-            String curr = queue.poll();
-            for (Edge edge : graph.getOrDefault(curr, new ArrayList<>())) {
+            Map.Entry<String, Integer> current = queue.poll();
+            String currNode = current.getKey();
+            int currentDepth = current.getValue();
+
+            // Limit expansion depth based on severity threshold
+            if (currentDepth >= maxDepth) continue;
+
+            for (Edge edge : graph.getOrDefault(currNode, new ArrayList<>())) {
                 if (!visited.contains(edge.target)) {
                     visited.add(edge.target);
-                    queue.add(edge.target);
+                    queue.add(new AbstractMap.SimpleEntry<>(edge.target, currentDepth + 1));
                 }
             }
         }

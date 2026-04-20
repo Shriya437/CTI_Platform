@@ -1,6 +1,7 @@
 package engine;
 
 import java.util.HashSet;
+import java.util.List;
 import models.Alert;
 import java.io.BufferedReader;
 import java.io.FileReader;
@@ -88,7 +89,9 @@ public class ThreatEngine {
 
     // Returns a summary string
     public String getAttackPathSummary(String breachedNode) {
-        int blastRadius = attackPathPredictor.calculateBlastRadiusPercentage(breachedNode);
+        List<Alert> top = riskEvaluator.getTopAlerts(1);
+        int topSev = top.isEmpty() ? 0 : top.get(0).severity;
+        int blastRadius = attackPathPredictor.calculateBlastRadiusPercentage(breachedNode, topSev);
         int timeToDb = attackPathPredictor.timeToCompromise(breachedNode, "Database");
         
         return "Breached Node: " + breachedNode + " | Blast Radius: " + blastRadius + "% of network | Time-to-Compromise 'Database': " + (timeToDb == -1 ? "Unreachable" : timeToDb + " units");
