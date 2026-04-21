@@ -1,37 +1,72 @@
 # 🛡️ Cyber Threat Intelligence & Attack Prevention Platform
 
-A real-time cybersecurity simulation platform that detects, analyzes, and visualizes potential cyber threats using efficient data structures and algorithms.
+A real-time cybersecurity simulation platform that detects, correlates, and visualizes multi-stage cyber threats using efficient data structures and algorithms.
+
+---
+
+## 🚨 Problem Statement
+
+Modern cyber attacks increasingly occur as **multi-stage attack chains**, where attackers move across systems step-by-step. However, many traditional security systems fail to:
+
+* Correlate suspicious activities across modules
+* Detect coordinated attacks in real time
+* Provide early warnings before critical damage occurs
+
+As a result, threats like phishing, brute-force attacks, and lateral movement often go unnoticed until it is too late.
+
+---
+
+## 💡 Proposed Solution
+
+This project simulates a **Cyber Threat Intelligence Platform** that integrates multiple detection mechanisms into a single system.
+
+Instead of analyzing events in isolation, the platform:
+
+* Detects individual anomalies (phishing, login attacks)
+* Correlates them across the system
+* Predicts attack paths through network modeling
+* Dynamically evaluates overall system risk
+
+This enables **early detection of coordinated cyber attacks** and provides a more realistic representation of how modern Security Operations Centers (SOC) function.
 
 ---
 
 ## 🚀 Overview
 
-This project simulates how modern Security Operations Centers (SOC) monitor and respond to cyber threats. It provides a dynamic dashboard that allows users to:
+The platform provides an interactive dashboard where users can:
 
 * Detect phishing attempts
-* Monitor suspicious login behavior
-* Predict attack paths across a network
-* Evaluate system-wide risk levels in real time
-
-The system is designed to demonstrate both **practical cybersecurity concepts** and **efficient algorithmic problem-solving**.
+* Monitor suspicious login activity
+* Visualize attack propagation in a network
+* Analyze real-time system risk levels
 
 ---
 
-## 🧠 Core Features
+## 🧠 Data Structures & Algorithms Used
 
-### 🔍 Phishing Detection
+This project focuses heavily on applying DSA to real-world problems:
 
-* Analyzes URLs for suspicious patterns
-* Detects similarity with known malicious domains
+* **Trie** → Efficient phishing URL pattern detection
+* **Sliding Window + HashMap** → Real-time login anomaly tracking
+* **Graph (BFS + Dijkstra)** → Attack path prediction and blast radius calculation
+* **Priority Queue (Max Heap)** → Alert prioritization based on severity
+
+---
+
+## 🔍 Core Features
+
+### 🔐 Phishing Detection
+
+* Detects suspicious URLs using pattern similarity
 * Provides step-by-step reasoning of detection
 
 ---
 
-### 🔐 Suspicious Login Monitoring
+### 🚨 Suspicious Login Monitoring
 
 * Tracks login attempts over time
-* Detects brute-force attacks based on thresholds
-* Automatically blocks malicious IPs
+* Identifies brute-force attacks using thresholds
+* Blocks malicious IPs dynamically
 
 ---
 
@@ -46,8 +81,8 @@ The system is designed to demonstrate both **practical cybersecurity concepts** 
 ### ⚠️ Risk Evaluation System
 
 * Assigns severity to each detected threat
-* Computes **cumulative system risk**
-* Dynamically updates risk levels:
+* Computes **cumulative system risk score**
+* Dynamically updates system state:
 
   * LOW
   * MODERATE
@@ -58,9 +93,9 @@ The system is designed to demonstrate both **practical cybersecurity concepts** 
 
 ### 📊 Interactive Dashboard
 
-* Multi-tab UI for different threat modules
+* Multi-tab interface for different modules
 * Real-time activity logs
-* Dynamic updates based on user actions
+* Dynamic updates based on system events
 
 ---
 
@@ -88,12 +123,13 @@ Processed Data → UI Update
 
 * **Backend:** Java (HttpServer)
 * **Frontend:** HTML, CSS, JavaScript
-* **Algorithms & DS:**
+* **Core Focus:** Data Structures & Algorithms
 
-  * Trie (Phishing Detection)
-  * Sliding Window + HashMap (Login Monitoring)
-  * Graph + BFS/Dijkstra (Attack Path)
-  * Priority Queue (Alert Prioritization)
+---
+
+## 🎥 Demo Video
+
+👉 [Watch Demo Video](https://drive.google.com/drive/folders/1XVJsenxCGrA-FfLTXmN_SyNDXkD9I7pI)
 
 ---
 
@@ -105,23 +141,17 @@ Processed Data → UI Update
 cd CTIPlatform
 ```
 
----
-
 ### 2. Compile the project
 
 ```bash
 javac -d bin src\models\*.java src\engine\*.java src\server\*.java src\Main.java
 ```
 
----
-
 ### 3. Run the server
 
 ```bash
 java -cp bin Main
 ```
-
----
 
 ### 4. Open in browser
 
@@ -133,20 +163,21 @@ http://localhost:8080
 
 ## 🎯 Key Highlights
 
-* Real-time system simulation (not static demo)
+* Real-time system simulation (not static)
+* Multi-stage attack correlation
 * Dynamic risk scoring based on cumulative threats
-* Severity-based blast radius calculation
-* Clean and modular architecture
-* Fully interactive UI
+* Severity-aware blast radius calculation
+* Clean, modular architecture
+* Strong application of DSA concepts
 
 ---
 
 ## 📌 Future Improvements
 
-* Advanced anomaly detection using ML models
-* Real-time traffic simulation
-* Enhanced visualization (network graphs)
-* Persistent storage (database integration)
+* Integration with real-time datasets
+* Machine learning-based anomaly detection
+* Advanced network visualization (graphs)
+* Database integration for persistence
 
 ---
 
@@ -162,4 +193,4 @@ http://localhost:8080
 
 ## ⭐ Final Note
 
-This project demonstrates how fundamental data structures and algorithms can be applied to solve real-world cybersecurity problems in an efficient and scalable manner.
+This project demonstrates how fundamental data structures and algorithms can be leveraged to solve complex real-world cybersecurity problems, particularly in detecting and analyzing coordinated multi-stage attacks.
