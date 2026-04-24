@@ -4,10 +4,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Arrays;
 import java.util.ArrayList;
-
 import models.Alert;
-import models.SecurityEvent;
-
 import java.io.BufferedReader;
 import java.io.FileReader;
 import java.io.IOException;
@@ -18,8 +15,6 @@ public class ThreatEngine {
     public LoginMonitor loginMonitor;
     public AttackPathPredictor attackPathPredictor;
     public RiskEvaluator riskEvaluator;
-    public IPReputationManager ipReputationManager;
-    public AttackCorrelationEngine correlationEngine;
 
     private HashSet<String> blockedIps; // For the Kill Switch feature
     public BloomFilter bloomFilter;
@@ -32,8 +27,6 @@ public class ThreatEngine {
         riskEvaluator = new RiskEvaluator();
         blockedIps = new HashSet<>();
         bloomFilter = new BloomFilter(10000, new int[]{7, 11, 13, 17, 19});
-        ipReputationManager = new IPReputationManager();
-        correlationEngine = new AttackCorrelationEngine();
         
         loadInitialData();
     }
@@ -47,6 +40,10 @@ public class ThreatEngine {
             }
         } catch (IOException e) {
             System.out.println("Could not load bad domains: " + e.getMessage());
+            // Fallback
+            phishingDetector.insert("badsite.com");
+            phishingDetector.insert("malicious-login.net");
+            phishingDetector.insert("update-paypal-now.org");
         }
 
         // Load network topology
@@ -73,14 +70,11 @@ public class ThreatEngine {
         if (phishingDetector.isPhishing(url)) {
             List<String> steps = Arrays.asList(
                 "Extracted domain from user request",
-                "Matched domain against dynamic algorithmic thresholds",
+                "Matched domain against strict phishing signatures",
                 "Identified domain as confirmed malicious"
             );
             Alert alert = new Alert("User '" + user + "' visited known phishing site: " + url, 85, "PHISHING", steps);
             riskEvaluator.addAlert(alert);
-
-            Alert correlated = correlationEngine.addEventAndCorrelate(new SecurityEvent("PHISHING", user, url));
-            if (correlated != null) riskEvaluator.addAlert(correlated);
         }
     }
 
@@ -98,34 +92,20 @@ public class ThreatEngine {
         }
 
         boolean isBruteForce = loginMonitor.logAttempt(ip, success, System.currentTimeMillis());
-        
-        // Add LOGIN event to correlator (using IP as entity for now, or unified if IP map available)
-        Alert checkLoginCorrelated = correlationEngine.addEventAndCorrelate(new SecurityEvent("LOGIN", ip, success ? "success" : "failed"));
-        if (checkLoginCorrelated != null) riskEvaluator.addAlert(checkLoginCorrelated);
-
         if (isBruteForce) {
-            int baseRisk = ipReputationManager.calculateBaseRisk(ip);
-            int freqImpact = loginMonitor.getEstimatedTotalAttempts(ip) * 2;
-            int riskScore = baseRisk + freqImpact + 20;
-
             List<String> steps1 = Arrays.asList(
-                "IP reputation evaluated as " + ipReputationManager.getReputation(ip),
-                "Tracking high anomaly in login failures (sliding window + freq)",
-                "Strict sliding window threshold of 5 attempts within 5 mins exceeded",
-                "Computed dynamic risk score combining base + impacts: " + riskScore
+                "Tracking high anomaly in login failures",
+                "Strict sliding window threshold of 5 attempts within 5 mins exceeded"
             );
-            Alert alert = new Alert("Anomaly detected from IP: " + ip, Math.min(riskScore, 100), "LOGIN", steps1);
+            Alert alert = new Alert("Brute force detected from IP: " + ip, 95, "LOGIN", steps1);
             riskEvaluator.addAlert(alert);
             
             // Trigger kill switch
             blockedIps.add(ip);
             bloomFilter.add(ip);
             
-            Alert checkNetworkCorrelated = correlationEngine.addEventAndCorrelate(new SecurityEvent("NETWORK", ip, "KILL_SWITCH"));
-            if (checkNetworkCorrelated != null) riskEvaluator.addAlert(checkNetworkCorrelated);
-
             List<String> steps2 = Arrays.asList(
-                "IP marker explicitly updated to malicious state",
+                "IP marker updated to malicious state",
                 "Network Kill Switch automatically activated",
                 "IP hash injected into Bloom Filter for immediate rejection"
             );
@@ -153,6 +133,5 @@ public class ThreatEngine {
         riskEvaluator.clearAlerts();
         blockedIps.clear();
         bloomFilter = new BloomFilter(10000, new int[]{7, 11, 13, 17, 19});
-        correlationEngine.reset();
     }
 }

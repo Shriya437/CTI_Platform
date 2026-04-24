@@ -132,10 +132,8 @@ public class SimpleServer {
                 String[] parts = body.split("&");
                 String url = java.net.URLDecoder.decode(parts[0].split("=")[1], "UTF-8");
                 String user = parts[1].split("=")[1];
-                // For demonstration, map session user to demo IP:
-                String entityIp = "10.0.0.42"; 
 
-                engine.processUrlRequest(url, entityIp);
+                engine.processUrlRequest(url, user);
                 boolean isPhish = engine.phishingDetector.isPhishing(url);
                 List<String> matches = engine.phishingDetector.analyzeUrlFeatures(url);
                 String msg = isPhish ? "Phishing detected!" : "URL is safe.";
@@ -181,10 +179,9 @@ public class SimpleServer {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if ("POST".equals(exchange.getRequestMethod())) {
-                String ip = "10.0.0.42";
-                engine.processUrlRequest("securebanking-login.com", ip);
+                engine.processUrlRequest("securebanking-login.com", "admin");
                 for(int i=0; i<6; i++) {
-                    engine.processLoginAttempt(ip, false);
+                    engine.processLoginAttempt("10.0.0.42", false);
                 }
                 sendResponse(exchange, 200, "{\"status\":\"success\", \"message\":\"Simulated massive attack scenario.\"}");
             }
