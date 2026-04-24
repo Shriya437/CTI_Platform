@@ -36,6 +36,7 @@
                 <li onclick="switchTab('login')" id="tab-login">Login Monitor</li>
                 <li onclick="switchTab('network')" id="tab-network">Network Impact</li>
                 <li onclick="switchTab('risk')" id="tab-risk">Risk & Alerts</li>
+                <li onclick="switchTab('correlation')" id="tab-correlation">Attack Chains</li>
             </ul>
             <div class="sidebar-footer">
                 <button onclick="simulateScenario()" id="btn-simulate" class="warning-btn full-w mb-10">Simulate Attack</button>
@@ -175,6 +176,22 @@
                             <tr><td colspan="4" class="text-center text-muted">No active threats.</td></tr>
                         </tbody>
                     </table>
+                </div>
+            </section>
+
+            <!-- Attack Chain Correlation Tab -->
+            <section id="pane-correlation" class="pane">
+                <div class="header-banner">
+                    <h1>Attack Chain Analysis</h1>
+                    <p>Real-time correlation of multi-stage cyber attack sequences per entity.</p>
+                </div>
+
+                <div class="card">
+                    <h3>Detected Attack Chains <span id="chain-count-badge" class="badge bg-red" style="display:none;"></span></h3>
+                    <p class="text-muted" style="margin-bottom:16px;">Entities that show a correlated sequence of Phishing &rarr; Login &rarr; Network activity within the detection window are flagged here.</p>
+                    <div id="correlation-container">
+                        <p class="text-muted text-center">No correlated attack chains detected.</p>
+                    </div>
                 </div>
             </section>
 

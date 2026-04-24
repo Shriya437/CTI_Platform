@@ -18,6 +18,7 @@ public class ThreatEngine {
 
     private HashSet<String> blockedIps; // For the Kill Switch feature
     public BloomFilter bloomFilter;
+    public AttackCorrelationEngine correlationEngine;
 
     public ThreatEngine() {
         authSystem = new AuthSystem();
@@ -27,6 +28,7 @@ public class ThreatEngine {
         riskEvaluator = new RiskEvaluator();
         blockedIps = new HashSet<>();
         bloomFilter = new BloomFilter(10000, new int[]{7, 11, 13, 17, 19});
+        correlationEngine = new AttackCorrelationEngine();
         
         loadInitialData();
     }
@@ -75,6 +77,20 @@ public class ThreatEngine {
             );
             Alert alert = new Alert("User '" + user + "' visited known phishing site: " + url, 85, "PHISHING", steps);
             riskEvaluator.addAlert(alert);
+
+            // Correlation: record phishing event — entity key is the user/IP string passed in
+            boolean chainDetected = correlationEngine.recordEvent(user, "PHISHING");
+            if (chainDetected) {
+                List<String> cSteps = Arrays.asList(
+                    "Step 1: Suspicious URL activity recorded for entity",
+                    "Step 2: Multiple login anomalies observed from same entity",
+                    "Step 3: Network-level action detected",
+                    "Conclusion: Multi-stage coordinated attack identified"
+                );
+                riskEvaluator.addAlert(new Alert(
+                    "Multi-stage coordinated attack detected for entity: " + user,
+                    150, "NETWORK", cSteps));
+            }
         }
     }
 
@@ -99,11 +115,14 @@ public class ThreatEngine {
             );
             Alert alert = new Alert("Brute force detected from IP: " + ip, 95, "LOGIN", steps1);
             riskEvaluator.addAlert(alert);
-            
+
+            // Correlation: record login anomaly
+            correlationEngine.recordEvent(ip, "LOGIN");
+
             // Trigger kill switch
             blockedIps.add(ip);
             bloomFilter.add(ip);
-            
+
             List<String> steps2 = Arrays.asList(
                 "IP marker updated to malicious state",
                 "Network Kill Switch automatically activated",
@@ -111,6 +130,20 @@ public class ThreatEngine {
             );
             Alert killSwitchAlert = new Alert("KILL SWITCH ACTIVATED: Blocked IP " + ip, 100, "NETWORK", steps2);
             riskEvaluator.addAlert(killSwitchAlert);
+
+            // Correlation: record network-level action; check for full chain
+            boolean chainDetected = correlationEngine.recordEvent(ip, "NETWORK");
+            if (chainDetected) {
+                List<String> cSteps = Arrays.asList(
+                    "Step 1: Suspicious URL activity recorded for entity",
+                    "Step 2: Multiple login anomalies observed from same entity",
+                    "Step 3: Network-level action detected",
+                    "Conclusion: Multi-stage coordinated attack identified"
+                );
+                riskEvaluator.addAlert(new Alert(
+                    "Multi-stage coordinated attack detected for entity: " + ip,
+                    150, "NETWORK", cSteps));
+            }
         }
     }
 
@@ -133,5 +166,6 @@ public class ThreatEngine {
         riskEvaluator.clearAlerts();
         blockedIps.clear();
         bloomFilter = new BloomFilter(10000, new int[]{7, 11, 13, 17, 19});
+        correlationEngine.reset();
     }
 }

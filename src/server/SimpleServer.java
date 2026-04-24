@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpHandler;
 import com.sun.net.httpserver.HttpExchange;
 
 import engine.ThreatEngine;
+import engine.AttackCorrelationEngine;
 import models.Alert;
 
 import java.io.IOException;
@@ -267,6 +268,21 @@ public class SimpleServer {
                 int topSeverity = topAlerts.isEmpty() ? 0 : topAlerts.get(0).severity;
                 int blastRadius = engine.attackPathPredictor.calculateBlastRadiusPercentage("Internet", topSeverity);
 
+                // Build correlationData
+                List<AttackCorrelationEngine.CorrelatedEntity> chains = engine.correlationEngine.getActiveChains();
+                StringBuilder corrJson = new StringBuilder("[");
+                for (int i = 0; i < chains.size(); i++) {
+                    AttackCorrelationEngine.CorrelatedEntity ce = chains.get(i);
+                    corrJson.append("{\"entity\":\"").append(ce.entity).append("\",\"chain\":[");
+                    for (int j = 0; j < ce.chain.size(); j++) {
+                        corrJson.append("\"").append(ce.chain.get(j)).append("\"");
+                        if (j < ce.chain.size() - 1) corrJson.append(",");
+                    }
+                    corrJson.append("]}");
+                    if (i < chains.size() - 1) corrJson.append(",");
+                }
+                corrJson.append("]");
+
                 String response = "{"
                         + "\"alerts\":" + alertsJson.toString() + ","
                         + "\"totalAlerts\":" + topAlerts.size() + ","
@@ -278,8 +294,10 @@ public class SimpleServer {
                         + "\"blockedIps\":" + blockedJson.toString() + ","
                         + "\"blastRadius\":" + blastRadius + ","
                         + "\"criticalNodes\":" + critJson.toString() + ","
-                        + "\"riskBreakdown\":" + riskBreakdown
+                        + "\"riskBreakdown\":" + riskBreakdown + ","
+                        + "\"correlationData\":" + corrJson.toString()
                         + "}";
+
                         
                 sendResponse(exchange, 200, response);
             }

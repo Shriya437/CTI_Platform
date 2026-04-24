@@ -332,6 +332,41 @@ async function pollSystemData() {
                 </tr>`;
             });
         }
+        // 6. CORRELATION CHAINS:
+        const corrContainer = document.getElementById("correlation-container");
+        const chainBadge    = document.getElementById("chain-count-badge");
+        if (data.correlationData && data.correlationData.length > 0) {
+            chainBadge.style.display = "inline";
+            chainBadge.innerText = data.correlationData.length + " chain(s)";
+            const chainLabels = {
+                "PHISHING": { icon: "🎣", label: "Step 1 — Suspicious URL detected",    cls: "text-yellow" },
+                "LOGIN":    { icon: "🔐", label: "Step 2 — Multiple login attempts",     cls: "text-yellow" },
+                "NETWORK":  { icon: "🌐", label: "Step 3 — Network activity triggered",  cls: "text-red"    }
+            };
+            let html = "";
+            data.correlationData.forEach(item => {
+                const isComplete = item.chain.includes("PHISHING") && item.chain.includes("LOGIN") && item.chain.includes("NETWORK");
+                html += `<div class="process-box" style="margin-bottom:16px; border-left: 3px solid ${isComplete ? '#ff4b4b' : '#f0a500'};">
+                    <p style="font-weight:600; margin-bottom:10px;">Entity: <code style="color:#4fc3f7;">${item.entity}</code></p>`;
+                item.chain.forEach(stage => {
+                    const info = chainLabels[stage] || { icon: "•", label: stage, cls: "text-muted" };
+                    html += `<p class="${info.cls}">${info.icon} ${info.label}</p>`;
+                });
+                if (isComplete) {
+                    html += `<p class="text-red" style="margin-top:10px; font-weight:700;">
+                        🚨 Result → <strong>Coordinated Multi-Stage Attack Detected</strong></p>`;
+                } else {
+                    html += `<p class="text-yellow" style="margin-top:10px;">
+                        ⏳ Partial chain — monitoring for further activity...</p>`;
+                }
+                html += `</div>`;
+            });
+            corrContainer.innerHTML = html;
+        } else {
+            chainBadge.style.display = "none";
+            corrContainer.innerHTML = "<p class=\"text-muted text-center\">No correlated attack chains detected. System nominal.</p>";
+        }
+
     } catch(e) {
         console.error("Polling fault:", e);
     }
