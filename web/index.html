@@ -59,7 +59,7 @@
                     <div class="card metric-card">
                         <h3>Current Risk Level</h3>
                         <h1 id="metric-risk" class="text-green">LOW</h1>
-                        <p class="text-muted">Calculated dynamically</p>
+                        <p class="text-muted" id="metric-risk-breakdown" style="font-size: 0.85em;">Calculated dynamically</p>
                     </div>
                     <div class="card metric-card">
                         <h3>Active Threats</h3>
@@ -99,6 +99,7 @@
                         <ul class="step-list" id="url-steps">
                         </ul>
                         <div class="verdict-banner" id="url-verdict" style="display:none;"></div>
+                        <div id="url-signatures" class="mt-10" style="display:none; font-weight: bold; color: #ffeb3b;"></div>
                     </div>
                 </div>
             </section>
@@ -128,7 +129,7 @@
                                 <div class="progress-bar-fill" id="login-progress" style="width: 0%;"></div>
                             </div>
                             <h2 class="text-center mt-10"><span id="login-count">0</span> / 5 Threshold</h2>
-                            
+                            <p id="login-estimate-text" class="text-center mt-5 text-yellow" style="display:none;"></p>
                             <p id="login-status-text" class="text-center mt-10 text-muted">Awaiting activity...</p>
                         </div>
                     </div>
@@ -148,6 +149,7 @@
                         <p class="text-muted mb-10" id="network-process-text">No attack detected yet.</p>
                         <div class="graph-path" id="network-path"></div>
                         <h4 class="mt-20">Blast Radius: <span class="text-red" id="network-blast-radius">0%</span> of network exposed</h4>
+                        <div id="network-critical-nodes" class="mt-10 text-yellow" style="font-size: 0.9em; display: none;"></div>
                     </div>
                 </div>
             </section>

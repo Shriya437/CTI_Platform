@@ -113,14 +113,28 @@ async function analyzeUrl() {
             const data = await res.json();
             
             verdict.style.display = "block";
+            const sigsDiv = document.getElementById("url-signatures");
+            
             if(data.isPhishing) {
                 verdict.className = "verdict-banner bg-red";
                 verdict.innerText = "VERDICT: Phishing threat detected. Match found in suspicious patterns.";
                 logEvent(`SYSTEM: Phishing threat confirmed for ${url}. Exploit logged.`, "error");
+                if (data.matchedSignatures && data.matchedSignatures.length > 0) {
+                    sigsDiv.style.display = "block";
+                    sigsDiv.className = "mt-10";
+                    sigsDiv.style.color = "#ffeb3b";
+                    sigsDiv.innerText = `Matched Signatures: ${data.matchedSignatures.join(", ")}`;
+                } else {
+                    sigsDiv.style.display = "none";
+                }
             } else {
                 verdict.className = "verdict-banner bg-green";
                 verdict.innerText = "VERDICT: No known suspicious structures found. URL appears safe.";
                 logEvent(`SYSTEM: Domain ${url} cleared. No threat found.`, "info");
+                sigsDiv.style.display = "block";
+                sigsDiv.className = "mt-10 text-green";
+                sigsDiv.style.color = "";
+                sigsDiv.innerText = "No suspicious patterns detected";
             }
             // Real-time synchronization
             await pollSystemData();
@@ -215,6 +229,13 @@ async function pollSystemData() {
         const riskEl = document.getElementById("metric-risk");
         riskEl.innerText = data.riskLevel;
         riskEl.className = data.riskLevel === 'CRITICAL' ? 'text-red' : (data.riskLevel === 'HIGH' ? 'text-yellow' : 'text-green');
+        
+        if(data.riskBreakdown) {
+             const rb = data.riskBreakdown;
+             document.getElementById("metric-risk-breakdown").innerHTML = `Phishing: ${rb.phishing}<br>Login: ${rb.login}<br>Network: ${rb.network}`;
+        } else {
+             document.getElementById("metric-risk-breakdown").innerHTML = "System operating under normal conditions.";
+        }
 
         // 2. ACTIVITY LOG (Track real backend events):
         if(data.alerts && data.alerts.length > 0) {
@@ -233,12 +254,21 @@ async function pollSystemData() {
 
         // 3. LOGIN MONITOR VISUALIZATION:
         const count = data.loginCount;
+        const estCount = data.estimatedLoginCount || 0;
         document.getElementById("login-count").innerText = count;
         document.getElementById("login-progress").style.width = Math.min((count / 5) * 100, 100) + "%";
         
+        const estTxt = document.getElementById("login-estimate-text");
+        if (estCount > 5) {
+            estTxt.style.display = "block";
+            estTxt.innerHTML = `⚠️ This IP is generating unusually high traffic (Heavy Hitter detected via Count-Min Sketch: est. ${estCount} total attempts)`;
+        } else {
+            estTxt.style.display = "none";
+        }
+        
         const statusTxt = document.getElementById("login-status-text");
         if(data.isBlocked) {
-            statusTxt.innerHTML = "<span class='text-red'><strong>ACTION TAKEN:</strong> Threshold exceeded. Implementing automated IP restriction on network edge layer.</span>";
+            statusTxt.innerHTML = "<span class='text-red'><strong>ACTION TAKEN:</strong> Threshold exceeded. IP flagged as potentially malicious (fast security check). Automated IP restriction on network edge layer.</span>";
         } else if (count > 0) {
             statusTxt.innerHTML = "<span class='text-yellow'>Tracking recent failed attempts... actively evaluating thresholds.</span>";
         } else {
@@ -247,6 +277,7 @@ async function pollSystemData() {
 
         // 4. NETWORK GRAPH PATH:
         const pathEl = document.getElementById("network-path");
+        const critNodesEl = document.getElementById("network-critical-nodes");
         if (data.totalAlerts > 0) {
             // Assume attack triggered if alerts exist
             document.getElementById("network-process-text").innerText = "Attack pattern detected. Simulating possible lateral expansion paths:";
@@ -261,10 +292,17 @@ async function pollSystemData() {
                 pathEl.innerHTML = htmlStr;
                 document.getElementById("network-blast-radius").innerText = data.blastRadius + "%";
             }
+            if(data.criticalNodes && data.criticalNodes.length > 0) {
+                critNodesEl.style.display = "block";
+                critNodesEl.innerHTML = `<strong>⚠️ Critical vulnerability detected:</strong> Compromising <strong>${data.criticalNodes.join(" or ")}</strong> exposes major parts of the network.`;
+            } else {
+                critNodesEl.style.display = "none";
+            }
         } else {
             pathEl.innerHTML = "";
             document.getElementById("network-blast-radius").innerText = "0%";
             document.getElementById("network-process-text").innerText = "No attack detected yet.";
+            if(critNodesEl) critNodesEl.style.display = "none";
         }
 
         // 5. ALERTS RISK PANEL:
@@ -275,15 +313,22 @@ async function pollSystemData() {
         } else {
             data.alerts.forEach(a => {
                 let css = a.level.toLowerCase();
-                let reasoning = "";
-                if(a.message.includes("Brute force") || a.message.includes("KILL SWITCH")) reasoning = "Authentication attempts exceeded timeline thresholds.";
-                else if(a.message.includes("phishing") || a.message.includes("visited")) reasoning = "Matched suspicious structure against domain database.";
+                let stepsHtml = "";
+                if(a.explanationSteps && a.explanationSteps.length > 0) {
+                    stepsHtml = "<small class='text-muted' style='display:block; margin-top:5px;'><strong>Why this happened:</strong><ol style='margin: 5px 0 0 20px; padding: 0;'>";
+                    a.explanationSteps.forEach(step => {
+                        stepsHtml += `<li>${step}</li>`;
+                    });
+                    stepsHtml += "</ol></small>";
+                }
                 
+                let typeHtml = a.type ? `<span class="badge" style="background:#555; font-size:0.7em;">[${a.type}]</span>` : "";
+
                 tbody.innerHTML += `<tr>
                     <td class="text-${css == 'critical'?'red':(css=='high'?'yellow':'blue')} text-center"><strong>${a.severity}</strong></td>
-                    <td><span class="badge bg-${css == 'critical'?'red':'green'}">${a.level}</span></td>
+                    <td><span class="badge bg-${css == 'critical'?'red':'green'}">${a.level}</span><br><br>${typeHtml}</td>
                     <td>${a.message}</td>
-                    <td class="text-muted"><small>${reasoning}</small></td>
+                    <td class="text-left" style="vertical-align: top;">${stepsHtml}</td>
                 </tr>`;
             });
         }

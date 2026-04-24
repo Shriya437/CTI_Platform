@@ -40,4 +40,28 @@ public class RiskEvaluator {
         }
         return totalScore;
     }
+
+    public String getRiskBreakdown() {
+        int phishing = 0;
+        int login = 0;
+        int network = 0;
+        int system = 0;
+        int totalScore = calculateSystemRiskScore();
+
+        if (totalScore == 0) return "{\"phishing\": \"0 (0%)\", \"login\": \"0 (0%)\", \"network\": \"0 (0%)\"}";
+
+        for (Alert alert : alertQueue) {
+            if ("PHISHING".equals(alert.type)) phishing += alert.severity;
+            else if ("LOGIN".equals(alert.type)) login += alert.severity;
+            else if ("NETWORK".equals(alert.type)) network += alert.severity;
+            else system += alert.severity;
+        }
+
+        int pPct = (int)Math.round((phishing * 100.0) / totalScore);
+        int lPct = (int)Math.round((login * 100.0) / totalScore);
+        int nPct = (int)Math.round((network * 100.0) / totalScore);
+
+        return String.format("{\"phishing\": \"%d (%d%%)\", \"login\": \"%d (%d%%)\", \"network\": \"%d (%d%%)\"}",
+                phishing, pPct, login, lPct, network, nPct);
+    }
 }

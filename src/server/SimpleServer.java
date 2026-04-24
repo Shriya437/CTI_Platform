@@ -132,12 +132,22 @@ public class SimpleServer {
                 String[] parts = body.split("&");
                 String url = java.net.URLDecoder.decode(parts[0].split("=")[1], "UTF-8");
                 String user = parts[1].split("=")[1];
+                // For demonstration, map session user to demo IP:
+                String entityIp = "10.0.0.42"; 
 
-                engine.processUrlRequest(url, user);
+                engine.processUrlRequest(url, entityIp);
                 boolean isPhish = engine.phishingDetector.isPhishing(url);
+                List<String> matches = engine.phishingDetector.analyzeUrlFeatures(url);
                 String msg = isPhish ? "Phishing detected!" : "URL is safe.";
                 
-                sendResponse(exchange, 200, "{\"status\":\"success\", \"message\":\"" + msg + "\", \"isPhishing\":" + isPhish + "}");
+                StringBuilder matchesJson = new StringBuilder("[");
+                for(int i=0; i<matches.size(); i++) {
+                    matchesJson.append("\"").append(matches.get(i)).append("\"");
+                    if(i < matches.size() - 1) matchesJson.append(",");
+                }
+                matchesJson.append("]");
+                
+                sendResponse(exchange, 200, "{\"status\":\"success\", \"message\":\"" + msg + "\", \"isPhishing\":" + isPhish + ", \"matchedSignatures\":" + matchesJson.toString() + "}");
             }
         }
     }
@@ -171,9 +181,10 @@ public class SimpleServer {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             if ("POST".equals(exchange.getRequestMethod())) {
-                engine.processUrlRequest("securebanking-login.com", "admin");
+                String ip = "10.0.0.42";
+                engine.processUrlRequest("securebanking-login.com", ip);
                 for(int i=0; i<6; i++) {
-                    engine.processLoginAttempt("10.0.0.42", false);
+                    engine.processLoginAttempt(ip, false);
                 }
                 sendResponse(exchange, 200, "{\"status\":\"success\", \"message\":\"Simulated massive attack scenario.\"}");
             }
@@ -208,7 +219,14 @@ public class SimpleServer {
                     Alert a = topAlerts.get(i);
                     alertsJson.append("{\"message\":\"").append(a.message).append("\",")
                               .append("\"level\":\"").append(a.level).append("\",")
-                              .append("\"severity\":").append(a.severity).append("}");
+                              .append("\"type\":\"").append(a.type).append("\",")
+                              .append("\"severity\":").append(a.severity).append(",")
+                              .append("\"explanationSteps\": [");
+                    for(int j=0; j<a.explanationSteps.size(); j++) {
+                        alertsJson.append("\"").append(a.explanationSteps.get(j)).append("\"");
+                        if(j < a.explanationSteps.size() - 1) alertsJson.append(",");
+                    }
+                    alertsJson.append("]}");
                     if (i < topAlerts.size() - 1) alertsJson.append(",");
                 }
                 alertsJson.append("]");
@@ -219,6 +237,7 @@ public class SimpleServer {
                 else if (totalScore >= 80) riskLevel = "MODERATE";
 
                 int attemptCount = engine.loginMonitor.getAttemptCount(ipQuery);
+                int estimatedCount = engine.loginMonitor.getEstimatedTotalAttempts(ipQuery);
                 boolean isBlocked = engine.getBlockedIps().contains(ipQuery);
                 
                 List<String> pathNodes = engine.attackPathPredictor.getShortestPath("Internet", "Database");
@@ -238,6 +257,16 @@ public class SimpleServer {
                 }
                 blockedJson.append("]");
 
+                List<String> critNodes = engine.attackPathPredictor.getCriticalNodes();
+                StringBuilder critJson = new StringBuilder("[");
+                for(int i=0; i<critNodes.size(); i++) {
+                    critJson.append("\"").append(critNodes.get(i)).append("\"");
+                    if(i < critNodes.size() - 1) critJson.append(",");
+                }
+                critJson.append("]");
+
+                String riskBreakdown = engine.riskEvaluator.getRiskBreakdown();
+
                 int topSeverity = topAlerts.isEmpty() ? 0 : topAlerts.get(0).severity;
                 int blastRadius = engine.attackPathPredictor.calculateBlastRadiusPercentage("Internet", topSeverity);
 
@@ -246,10 +275,13 @@ public class SimpleServer {
                         + "\"totalAlerts\":" + topAlerts.size() + ","
                         + "\"riskLevel\":\"" + riskLevel + "\","
                         + "\"loginCount\":" + attemptCount + ","
+                        + "\"estimatedLoginCount\":" + estimatedCount + ","
                         + "\"isBlocked\":" + isBlocked + ","
                         + "\"attackPath\":" + pathJson.toString() + ","
                         + "\"blockedIps\":" + blockedJson.toString() + ","
-                        + "\"blastRadius\":" + blastRadius
+                        + "\"blastRadius\":" + blastRadius + ","
+                        + "\"criticalNodes\":" + critJson.toString() + ","
+                        + "\"riskBreakdown\":" + riskBreakdown
                         + "}";
                         
                 sendResponse(exchange, 200, response);

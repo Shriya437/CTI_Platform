@@ -7,15 +7,21 @@ import java.util.Queue;
 public class LoginMonitor {
     // Sliding window HashMap: maps IP address to a queue of failure timestamps
     private HashMap<String, Queue<Long>> ipFailureLog;
+    private CountMinSketch cms;
     private final int MAX_ATTEMPTS = 5;
     private final long TIME_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
 
     public LoginMonitor() {
         ipFailureLog = new HashMap<>();
+        cms = new CountMinSketch(1000, 5);
     }
 
     // Returns true if anomalous brute force detected
     public boolean logAttempt(String ip, boolean success, long timestamp) {
+        if (!success) {
+            cms.add(ip);
+        }
+        
         if (success) {
             ipFailureLog.remove(ip); // Clear on success
             return false;
@@ -44,7 +50,12 @@ public class LoginMonitor {
         return attempts.size();
     }
 
+    public int getEstimatedTotalAttempts(String ip) {
+        return cms.estimate(ip);
+    }
+
     public void reset() {
         ipFailureLog.clear();
+        cms = new CountMinSketch(1000, 5);
     }
 }

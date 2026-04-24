@@ -121,4 +121,65 @@ public class AttackPathPredictor {
         }
         return path;
     }
+
+    // Tarjan's Algorithm for articulation points
+    public List<String> getCriticalNodes() {
+        Map<String, Integer> discovery = new HashMap<>();
+        Map<String, Integer> low = new HashMap<>();
+        Map<String, String> parent = new HashMap<>();
+        Set<String> articulationPoints = new HashSet<>();
+        
+        int[] time = {0};
+
+        // Initialize
+        for (String node : graph.keySet()) {
+            discovery.put(node, -1);
+            low.put(node, -1);
+            parent.put(node, null);
+        }
+
+        for (String node : graph.keySet()) {
+            if (discovery.get(node) == -1) {
+                tarjanDFS(node, discovery, low, parent, articulationPoints, time);
+            }
+        }
+        
+        // Remove 'Internet' because it's not a vulnerable internal node
+        articulationPoints.remove("Internet");
+
+        List<String> list = new ArrayList<>(articulationPoints);
+        // User refinement: Return only top 1-2 critical nodes
+        if (list.size() > 2) {
+            return list.subList(0, 2);
+        }
+        return list;
+    }
+
+    private void tarjanDFS(String u, Map<String, Integer> discovery, Map<String, Integer> low, Map<String, String> parent, Set<String> articulationPoints, int[] time) {
+        int children = 0;
+        discovery.put(u, time[0]);
+        low.put(u, time[0]);
+        time[0]++;
+
+        for (Edge edge : graph.getOrDefault(u, new ArrayList<>())) {
+            String v = edge.target;
+            
+            if (discovery.get(v) == -1) {
+                children++;
+                parent.put(v, u);
+                tarjanDFS(v, discovery, low, parent, articulationPoints, time);
+                
+                low.put(u, Math.min(low.get(u), low.get(v)));
+                
+                if (parent.get(u) == null && children > 1) {
+                    articulationPoints.add(u);
+                }
+                if (parent.get(u) != null && low.get(v) >= discovery.get(u)) {
+                    articulationPoints.add(u);
+                }
+            } else if (!v.equals(parent.get(u))) {
+                low.put(u, Math.min(low.get(u), discovery.get(v)));
+            }
+        }
+    }
 }
